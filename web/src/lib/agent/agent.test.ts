@@ -291,3 +291,14 @@ describe("오늘의 브리핑", () => {
     expect(briefingGrounded(["오늘은 일정이 없어요.", "12/12 토스 코딩테스트 15:00", "겹침은 없어요."], f)).toBe(false);
   });
 });
+
+import { josa } from "../josa";
+describe("조사", () => {
+  it("받침에 맞게 고른다", () => {
+    expect(josa("토스 1차면접", "은/는")).toBe("토스 1차면접은");
+    expect(josa("고등학교 친구들 술약속", "이/가")).toBe("고등학교 친구들 술약속이");
+    expect(josa("가족 모임 (크리스마스 이브)", "과/와")).toBe("가족 모임 (크리스마스 이브)와");
+    expect(josa("SK하이닉스 SKCT", "은/는")).toBe("SK하이닉스 SKCT는");
+    expect(josa("삼성 GSAT", "을/를")).toBe("삼성 GSAT를");
+  });
+});

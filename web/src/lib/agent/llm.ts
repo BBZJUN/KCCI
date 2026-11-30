@@ -78,14 +78,18 @@ const shouldFailover = (e: unknown) => {
  * 공급자·모델 순서대로 시도: 기본 공급자(REASON이면 상위 모델 → 경량 모델) → 예비 공급자.
  * 첫 시도 외에는 짧은 예산으로 시도해 전체 대기 시간을 줄인다.
  */
+/** 상위(REASON) 모델이 느리거나 실패하면 5분간 경량 모델만 쓴다 — 시연 중 같은 대기를 반복하지 않게 */
+let reasonSlowUntil = 0;
+const REASON_BUDGET: Budget = { timeout: 8_000, maxRetries: 0 };
+
 async function withFailover<T>(kind: "extract" | "reason", budget: Budget | undefined, run: (p: Provider, model: string, req?: Budget) => Promise<T>): Promise<T> {
   const list = providers();
   if (!list.length) throw new Error("LLM_API_KEY가 설정되지 않았습니다 (.env.local)");
   const attempts: [Provider, string, Budget | undefined][] = [];
   const [p0, ...rest] = list;
-  if (kind === "reason" && p0.reason !== p0.extract) {
+  if (kind === "reason" && p0.reason !== p0.extract && Date.now() >= reasonSlowUntil) {
     // 문장 생성은 상위 모델이 혼잡하면 짧게 포기하고 경량 모델로
-    attempts.push([p0, p0.reason, { timeout: 12_000, maxRetries: 0 }], [p0, p0.extract, budget]);
+    attempts.push([p0, p0.reason, REASON_BUDGET], [p0, p0.extract, budget]);
   } else attempts.push([p0, p0.extract, budget]);
   for (const p of rest) attempts.push([p, kind === "reason" ? p.reason : p.extract, budget ? { timeout: budget.timeout, maxRetries: 0 } : undefined]);
 
@@ -95,14 +99,23 @@ async function withFailover<T>(kind: "extract" | "reason", budget: Budget | unde
 
   let last: unknown;
   for (const [p, m, req] of ordered) {
+    const slowCheck = req === REASON_BUDGET;
+    const t0 = Date.now();
     try {
       const out = await run(p, m, req);
+      if (slowCheck && Date.now() - t0 > 6_000) reasonSlowUntil = Date.now() + 5 * 60_000;
       lastUsed = { name: p.name, model: m, at: Date.now() };
       if (p.id === "primary") downUntil = 0;
       return out;
     } catch (e) {
       last = e;
       if (!shouldFailover(e)) throw e;
+      if (slowCheck) {
+        // 상위 모델만 막힌 것: 공급자 전체를 내리지 않고 같은 공급자의 경량 모델로
+        reasonSlowUntil = Date.now() + 5 * 60_000;
+        console.error(`[llm] ${p.name}/${m} 느림·실패 → 5분간 경량 모델`, (e as Error).message?.slice(0, 120));
+        continue;
+      }
       if (p.id === "primary") downUntil = Date.now() + 60_000;
       console.error(`[llm] ${p.name}/${m} 실패 → 다음 시도`, (e as Error).message?.slice(0, 120));
     }

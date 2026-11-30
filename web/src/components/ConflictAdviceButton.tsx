@@ -38,13 +38,13 @@ export default function ConflictAdviceButton({ conflict }: { conflict: Conflict 
 
   if (!advice)
     return (
-      <button onClick={ask} disabled={loading} className="ml-2 rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-semibold text-head disabled:opacity-50">
+      <button onClick={ask} disabled={loading} className="shrink-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-head hover:border-navy disabled:opacity-50">
         {loading ? "문구 만드는 중…" : "조정 문구 제안"}
       </button>
     );
 
   return (
-    <div className="mt-2 rounded-md border border-slate-200 bg-white p-2 text-xs">
+    <div className="mt-1 w-full basis-full rounded-md border border-slate-200 bg-white p-2 text-xs">
       <p>
         <b>조정 대상: {target?.title}</b> <span className="text-muted">· {advice.reason}</span>
       </p>

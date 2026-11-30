@@ -185,7 +185,7 @@ AI나 규칙이 잡은 날짜·시각이 실제와 다르면 일정 상세의 '�
 
 | 위치 | 역할 |
 |---|---|
-| `web/src/lib/agent/llm.ts` | `structured()` — 구조화 출력(`chat.completions.parse` + Zod), 미지원 공급자는 JSON 모드로 대체, 이미지 입력, 웹 요청 시간 제한, REASON 모델 혼잡 시 Flash-Lite로 대체 |
+| `web/src/lib/agent/llm.ts` | `structured()` — 구조화 출력(`chat.completions.parse` + Zod), 미지원 공급자는 JSON 모드로 대체, 이미지 입력, 웹 요청 시간 제한, REASON 모델이 8초 안에 답하지 않거나 실패하면 5분간 경량 모델만 사용 |
 | `parsePosting.ts` · `normalizeStages.ts` · `estimateSchedule.ts` | 공고 추출 → 규칙 정리 → 미정 일정 추정 |
 | `readNotice.ts` · `transcribeCapture.ts` · `pii.ts` · `evidence.ts` | 안내·캡처 판독, 개인정보 가림, 근거 확인 |
 | `noticeAgent.ts` | 안내 반영 에이전트 (도구 순차 호출 + 실행 기록) |

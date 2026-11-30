@@ -152,18 +152,17 @@ export default function NoticesPage() {
   const ready = tab === "text" ? text.trim().length >= 10 : !!image;
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-6 py-8">
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <p className="text-sm font-semibold text-accent">잡도리 · 안내 반영 에이전트</p>
-          <h1 className="text-3xl font-bold">안내 메일·문자 반영</h1>
+          <p className="text-sm font-semibold text-accent">안내 반영 에이전트</p>
+          <h1 className="text-2xl font-bold sm:text-3xl">안내 메일·문자 반영</h1>
           <p className="mt-1 text-muted">안내 글이나 캡처를 넘기면 에이전트가 판독 → 캘린더 변경안 → 충돌 확인 → 조정 문구까지 준비해요. 반영은 승인할 때만 돼요.</p>
         </div>
-        <Link href="/calendar" className="ml-auto rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">내 캘린더 →</Link>
       </div>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <section className="rounded-xl border border-dashed border-slate-300 p-4">
+      <div className="mt-6 grid gap-6 md:grid-cols-2 [&>*]:min-w-0">
+        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
           <div className="flex gap-1 rounded-lg bg-panel p-1 text-sm font-semibold">
             {(["text", "image"] as const).map((t) => (
               <button key={t} onClick={() => { setTab(t); reset(); }} className={`flex-1 rounded-md py-1.5 ${tab === t ? "bg-white shadow-sm" : "text-muted"}`}>
@@ -181,7 +180,7 @@ export default function NoticesPage() {
 
           {tab === "text" ? (
             <>
-              <textarea className="mt-3 h-56 w-full rounded-lg border border-slate-200 p-3 text-sm" value={text} onChange={(e) => setText(e.target.value)} placeholder="받은 안내 메일이나 문자를 붙여 넣으세요" />
+              <textarea className="mt-3 h-40 w-full rounded-lg sm:h-56 border border-slate-200 p-3 text-sm" value={text} onChange={(e) => setText(e.target.value)} placeholder="받은 안내 메일이나 문자를 붙여 넣으세요" />
               <p className="mt-1 text-xs text-muted">원문은 저장하지 않아요. AI에는 이름·연락처를 가린 내용만 보내요.</p>
               {text && <p className="mt-1 truncate text-xs text-muted">전송 미리보기: {maskPII(text).slice(0, 80)}…</p>}
             </>
@@ -214,9 +213,9 @@ export default function NoticesPage() {
         </section>
 
         <section className="space-y-4">
-          <div className="rounded-xl border border-dashed border-slate-300 p-4">
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
             <h2 className="font-semibold">에이전트 실행 기록</h2>
-            {!loading && !result && !failedTrace && <p className="mt-2 text-sm text-muted">왼쪽에서 안내를 넘기면 도구 호출 과정이 여기에 남아요.</p>}
+            {!loading && !result && !failedTrace && <p className="mt-2 text-sm text-muted">안내를 넘기면 에이전트가 어떤 도구를 어떤 순서로 썼는지 여기에 남아요.</p>}
             <ul className="mt-3 space-y-2.5">
               {loading && (tab === "image" ? [{ tool: "transcribe_capture", label: "캡처 글자 읽기" }, ...PLANNED] : PLANNED).map((s) => <StepRow key={s.tool} s={s} pending />)}
               {(result?.trace ?? failedTrace ?? []).map((s) => <StepRow key={s.tool} s={s} />)}
@@ -224,7 +223,7 @@ export default function NoticesPage() {
           </div>
 
           {result && reading && plan && (
-            <div className="space-y-4 rounded-xl border border-dashed border-slate-300 p-4">
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
               {result.transcript && (
                 <details className="rounded-md bg-panel p-2 text-xs">
                   <summary className="cursor-pointer font-semibold">캡처에서 읽은 글 (이름·연락처 가림)</summary>
