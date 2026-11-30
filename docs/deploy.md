@@ -34,6 +34,7 @@ npm run eval -- postings        # 키가 제대로 붙었는지 확인 (약 2분
 2. **Root Directory: `web`** (Framework: Next.js 자동 인식)
 3. Environment Variables에 `.env.local`과 같은 값 입력
    - 필수: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_EXTRACT`, `LLM_MODEL_REASON`
+   - 현장 시연 대비 권장: `LLM_BACKUP_BASE_URL`·`LLM_BACKUP_API_KEY`·`LLM_BACKUP_MODEL` (예: Groq) — 기본 공급자가 막히면 자동 전환, 실패한 공급자는 1분간 건너뜀
    - 선택: `LLM_RATE_PER_MIN`(기본 12), Supabase 3개, `DATA_GO_KR_SERVICE_KEY` — 비워 두면 메모리 캐시·브라우저 저장소로 동작
 4. Deploy → 배포 주소 확인 (예: `https://jobdori.vercel.app`)
 5. `/calendar`에서 '시연 데이터 불러오기' → 충돌 경고의 '조정 문구 제안'이 AI 문구로 나오면 키 연결 완료

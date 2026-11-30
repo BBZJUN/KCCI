@@ -118,7 +118,7 @@ flowchart LR
   EXT["크롬 확장<br/>열린 공고 페이지 읽기"] -->|"공고 원문 전달"| UI
   UI -->|fetch| API
   subgraph Server["Vercel · Route Handlers"]
-    API["Agent API<br/>/api/postings/parse<br/>/api/agent/notice<br/>/api/conflicts/suggest<br/>/api/recommend/explain"]
+    API["Agent API<br/>/api/postings/parse<br/>/api/agent/notice<br/>/api/assistant<br/>/api/conflicts/suggest<br/>/api/recommend/explain"]
     TOOLS["도구 (코드)<br/>estimateSchedule · normalizeStages<br/>planNoticeChanges · detectConflict<br/>pickTarget · rankJobs"]
     LLM["structured()<br/>Zod 검증 · 15초 제한 · 재시도"]
     FB["예비 경로<br/>시연 결과 · 규칙 추출"]
@@ -157,6 +157,20 @@ flowchart LR
 
 단계마다 담당·소요 시간·요약을 `trace`로 돌려주고, 화면의 '에이전트 실행 기록'에 그대로 보여 줍니다.
 
+**말로 부탁하기 — AI 비서** (`POST /api/assistant`)
+
+캘린더 화면의 'AI 비서에게 말하기'에서 "현대차 면접 준비 일정 잡아줘", "다음 주에 비는 날 알려줘", "12/18에 겹치는 거 어떻게 해?"처럼 말하면, 모델이 **어떤 도구를 쓸지 직접 고릅니다**(function calling, 최대 6턴).
+
+| 도구 | 하는 일 (전부 코드) |
+|---|---|
+| `list_events` | 기간 안의 일정, 확정/예상/추정, 시각·요일 |
+| `find_free_days` | 면접·시험·알바·약속이 없는 날 |
+| `check_conflicts` | 날짜에 걸린 충돌 |
+| `plan_interview_prep` | 대상 면접, 면접 1~7일 전 빈 날, 전형별 기본 준비 항목 |
+| `propose_events` | 새 일정 **제안** (날짜 검증·겹침 경고). 캘린더에는 사용자가 골라 승인할 때만 추가 |
+
+날짜 계산과 빈 날·충돌 판단은 도구(코드)가 하고, 모델은 도구 선택과 설명만 합니다. 기존 일정을 지우거나 옮기는 도구는 일부러 두지 않았습니다. AI를 못 쓰면 같은 도구를 규칙으로 호출하는 예비 비서가 답합니다. 일정 상세의 '이 면접 준비 일정 AI에게 맡기기' 버튼도 같은 비서를 부릅니다.
+
 ### 코드 구조
 
 | 위치 | 역할 |
@@ -166,6 +180,7 @@ flowchart LR
 | `readNotice.ts` · `transcribeCapture.ts` · `pii.ts` · `evidence.ts` | 안내·캡처 판독, 개인정보 가림, 근거 확인 |
 | `noticeAgent.ts` | 안내 반영 에이전트 (도구 순차 호출 + 실행 기록) |
 | `detectConflict.ts` · `conflictAdvice.ts` · `suggestAdjustment.ts` | 충돌 판단(하루를 쓰는 일정만), 조정 대상 선정, 조정 문구 |
+| `assistant.ts` · `assistantTools.ts` | AI 비서 (도구 호출 루프 + 규칙 예비 비서), 비서용 도구 |
 | `fallback.ts` · `cache.ts` | AI 예비 경로(시연 결과·규칙 추출·규칙 판독), 공유 캐시 |
 | `web/src/lib/calendar.ts` · `notice.ts` · `recommend.ts` · `ics.ts` | 캘린더 모델·칩 표시, 변경안 계산, 추천 점수, `.ics` 내보내기 |
 | `web/src/lib/store.ts` | 브라우저 저장소 (`useSyncExternalStore`), 첫 방문 시 시연 데이터 |
@@ -180,6 +195,8 @@ flowchart LR
 |---|---|---|---|
 | `POST /api/postings/parse` | 공고 원문, 기준일, 출처 URL | 추출 결과, 신뢰도 붙은 일정, `mode` | 추출 |
 | `POST /api/agent/notice` | 안내 글 또는 캡처 이미지(data URL), 현재 일정 | 실행 기록, 판독, 변경안, 새 충돌과 조정 문구 | 캡처·판독·문구 |
+| `POST /api/assistant` | 대화 기록, 현재 일정 | 답변, 일정 제안, 도구 실행 기록, `mode` | 도구 선택·답변 |
+| `GET /api/health` | — | 공급자별 연결 상태 (키 미노출) | — |
 | `POST /api/notices/read` | 안내 글 | 판독 결과 (단독 호출용) | 판독 |
 | `POST /api/conflicts` · `/suggest` | 일정 목록 / 충돌 1건 | 충돌 목록 / 조정 대상·이유·문구 | 문구만 |
 | `POST /api/recommend/explain` | 공고, 프로필, 규칙 근거 | 추천 이유 문장 | 문장만 |
@@ -196,14 +213,14 @@ flowchart LR
 - **판단은 코드**: 충돌 여부, 조정 대상, 추천 점수, 미정 일정 추정은 코드가 정하고 테스트합니다. AI는 형식이 제각각인 글을 읽고 문장을 쓰는 일만 합니다.
 - **구조화 출력**: LLM 출력은 Zod 스키마로 받습니다. strict 모드 호환을 위해 선택 값은 `optional` 대신 `nullable`로 둡니다.
 - **근거와 개인정보**: 날짜마다 원문 근거를 저장하고, AI에 보내기 전 개인정보를 가리며, 안내 원문과 이미지는 저장하지 않습니다.
-- **비용과 장애**: 공유 캐시로 같은 공고는 한 번만 분석하고, IP당 분당 12회로 요청을 제한합니다. AI가 실패하면 예비 경로로 응답해 화면이 멈추지 않습니다.
+- **비용과 장애**: 공유 캐시로 같은 공고는 한 번만 분석하고, IP당 분당 12회로 요청을 제한합니다. 기본 공급자가 막히면 예비 공급자(`LLM_BACKUP_*`)로 넘어가고(실패한 공급자는 1분간 건너뜀), 그래도 안 되면 규칙 예비 경로로 응답해 화면이 멈추지 않습니다. 화면 왼쪽 아래에 AI 연결 상태가 보입니다.
 - **크롤링 금지**: 민간 채용 플랫폼은 긁어오지 않고, 사용자가 연 페이지만 확장으로 읽습니다.
 
 ### 테스트
 
 ```bash
 cd web
-npm test                   # Vitest 55개: 추정·정리 규칙, 충돌 시나리오 10건, 에이전트, 예비 경로, .ics, 캐시 해시
+npm test                   # Vitest 59개: 추정·정리 규칙, 충돌 시나리오 10건, 에이전트, 예비 경로, .ics, 캐시 해시
 npm run lint && npm run build
 npm run eval -- postings   # 정형 공고 30건 (키 필요)
 npm run eval -- hard       # 비정형 공고 10건

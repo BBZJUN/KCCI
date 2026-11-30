@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import DemoBanner from "@/components/DemoBanner";
+import AiStatus from "@/components/AiStatus";
 
 export const metadata: Metadata = {
   title: "잡도리 — 취준 일정, 단단히 챙기다",
@@ -13,6 +14,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <DemoBanner />
         {children}
+        <AiStatus />
       </body>
     </html>
   );
