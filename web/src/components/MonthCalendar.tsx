@@ -12,11 +12,15 @@ import {
   monthGrid,
 } from "@/lib/calendar";
 import ConflictAdviceButton from "./ConflictAdviceButton";
+import { askAssistant } from "./AssistantPanel";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const MAX_CHIPS = 3;
 
 function chipStyle(it: CalendarItem, current: boolean): React.CSSProperties {
+  // 면접 준비처럼 AI 비서가 만든 준비 일정: 연한 배경 + 실선 (면접 자체와 구분)
+  if (it.category === "personal" && /준비/.test(it.label))
+    return { background: `${it.color}1F`, color: "#1F2A44", border: `1.5px solid ${it.color}`, boxShadow: current ? "0 0 0 2px #1F2A44" : undefined, opacity: it.status === "done" ? 0.55 : 1 };
   const solid = it.confidence === "high";
   return {
     background: solid ? it.color : "#fff",
@@ -180,6 +184,11 @@ export default function MonthCalendar({ items, today, onConfirm, onCancel, onRem
             {sel.category === "application" && sel.status !== "cancelled" && sel.status !== "done" && onCancel && (
               <button onClick={() => onCancel(sel.id)} className="w-full rounded-lg border border-slate-300 py-2 font-semibold">
                 이 일정 정리하기
+              </button>
+            )}
+            {sel.category === "application" && /면접|인터뷰/.test(sel.label) && !/발표|결과/.test(sel.label) && sel.end >= today && (
+              <button onClick={() => askAssistant(`${sel.label} 준비 일정 잡아줘`)} className="w-full rounded-lg border border-navy py-2 font-semibold text-navy">
+                ✦ 이 면접 준비 일정 AI에게 맡기기
               </button>
             )}
             {sel.category !== "application" && onRemove && (

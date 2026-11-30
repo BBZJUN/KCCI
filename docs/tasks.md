@@ -47,3 +47,10 @@
 - [x] 캡처 이미지 판독 (`transcribeCapture`, 시연용 캡처 `public/samples/notice-sms.png`)
 - [x] 안내 반영 에이전트 + 실행 기록 화면 (`/api/agent/notice`, `noticeAgent.ts`)
 - [x] 캘린더 .ics 내보내기 (`src/lib/ics.ts`)
+
+## 본선 준비 (2026-11-30 ~)
+- [x] 예비 AI 공급자 자동 전환 + 1분 차단, `/api/health`, 화면 AI 연결 상태
+- [x] AI 비서 (도구 호출 에이전트, `/api/assistant`) + 규칙 예비 비서
+- [x] 면접 준비 플랜 (`plan_interview_prep` → 빈 날에 준비 일정 제안, 일정 상세 버튼)
+- [ ] 시연 영상 갱신 (12/3 18:00)
+- [ ] 본선 발표자료 Google Slides (12/6 18:00)

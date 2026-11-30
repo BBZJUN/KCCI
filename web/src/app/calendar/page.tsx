@@ -3,6 +3,7 @@
 import Link from "next/link";
 import MonthCalendar from "@/components/MonthCalendar";
 import AddEventForm from "@/components/AddEventForm";
+import AssistantPanel from "@/components/AssistantPanel";
 import { addItems, clearAll, removeItem, resetDemo, updateItem, useCalendar, useClientToday } from "@/lib/store";
 import { DEMO_USER } from "@/lib/demo";
 import { toICS } from "@/lib/ics";
@@ -73,6 +74,7 @@ export default function CalendarPage() {
           />
         )}
       </div>
+      <AssistantPanel />
     </main>
   );
 }
