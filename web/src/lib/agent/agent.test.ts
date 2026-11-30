@@ -302,3 +302,12 @@ describe("조사", () => {
     expect(josa("삼성 GSAT", "을/를")).toBe("삼성 GSAT를");
   });
 });
+
+import { pickCompanyColor, PERSONAL_COLORS } from "../calendar";
+describe("지원 건 색", () => {
+  it("이미 쓰는 색·자격증 색과 겹치지 않는다", () => {
+    const c = pickCompanyColor(DEMO_ITEMS);
+    expect(DEMO_ITEMS.some((i) => i.color.toLowerCase() === c.toLowerCase())).toBe(false);
+    expect(c).not.toBe(PERSONAL_COLORS.certificate);
+  });
+});
