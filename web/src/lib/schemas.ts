@@ -72,6 +72,8 @@ export type NoticeReading = z.infer<typeof NoticeReading>;
 export type PlannedStage = ExtractedStage & {
   confidence: Confidence;
   basis: "posting" | "rule";
+  /** 규칙 추정 간격을 사용자의 수정 기록으로 보정했으면 그 표본 수 */
+  learned?: number;
   /** 원문 근거가 실제 원문에 없으면 true → UI에서 '근거 확인 필요' 표시 */
   evidence_missing: boolean;
 };

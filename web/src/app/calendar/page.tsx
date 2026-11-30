@@ -4,7 +4,8 @@ import Link from "next/link";
 import MonthCalendar from "@/components/MonthCalendar";
 import AddEventForm from "@/components/AddEventForm";
 import AssistantPanel from "@/components/AssistantPanel";
-import { addItems, clearAll, removeItem, resetDemo, updateItem, useCalendar, useClientToday } from "@/lib/store";
+import Briefing from "@/components/Briefing";
+import { addItems, clearAll, editItem, removeItem, resetDemo, updateItem, useCalendar, useClientToday } from "@/lib/store";
 import { DEMO_USER } from "@/lib/demo";
 import { toICS } from "@/lib/ics";
 import type { CalendarItem } from "@/lib/calendar";
@@ -20,13 +21,13 @@ function downloadICS(items: CalendarItem[]) {
 }
 
 export default function CalendarPage() {
-  const { items, today } = useCalendar();
+  const { items, today, corrections } = useCalendar();
   const clientToday = useClientToday();
   // 프리렌더 시점(빈 상태)에는 날짜를 만들지 않는다 — Next 16은 프리렌더 중 new Date()를 오류로 본다
   const base = today ?? (items.length > 0 ? new Date().toISOString().slice(0, 10) : "");
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-6 py-8">
+    <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-8 sm:px-6 sm:pb-8">
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <p className="text-sm font-semibold text-accent">잡도리</p>
@@ -51,6 +52,12 @@ export default function CalendarPage() {
         </p>
       )}
 
+      {items.length > 0 && base && (
+        <div className="mt-4">
+          <Briefing items={items} today={base} corrections={corrections.length} />
+        </div>
+      )}
+
       {(today || clientToday) && (
         <div className="mt-4">
           <AddEventForm key={today ?? clientToday} defaultDate={today ?? clientToday} onAdd={(it) => addItems([it])} />
@@ -71,6 +78,7 @@ export default function CalendarPage() {
             onConfirm={(id) => updateItem(id, { confidence: "high", status: "confirmed" })}
             onCancel={(id) => updateItem(id, { status: "cancelled" })}
             onRemove={removeItem}
+            onEdit={editItem}
           />
         )}
       </div>

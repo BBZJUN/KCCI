@@ -210,3 +210,84 @@ describe("AI 비서 도구 (코드)", () => {
     expect(ruleAssistant("다음 주에 비는 날 알려줘", SEEDED, T).reply).toContain("12/14(월)");
   });
 });
+
+// ── 일정 직접 수정 → 추정 간격 학습 · 목록 보기 · 오늘의 브리핑 ─────────────
+import { learnedGaps, makeCorrection, shiftLaterEstimates, editedEvidence } from "../learn";
+import { agendaDays } from "../agenda";
+import { briefFacts, briefingGrounded, ruleBriefing } from "../briefing";
+import { DEMO_ITEMS, SAMPLE_EXTRACTION } from "../demo";
+
+describe("일정 수정 학습", () => {
+  const fix = makeCorrection(DEMO_ITEMS, "k2", { start: "2026-12-22", end: "2026-12-22", time: "14:00" }, "t")!;
+
+  it("수정 기록에 단계 유형과 직전 단계 종료일을 남긴다", () => {
+    expect(fix.stageType).toBe("interview_1");
+    expect(fix.prevEnd).toBe("2026-12-12"); // SKCT
+    expect(fix.before.confidence).toBe("low");
+  });
+
+  it("고친 간격(10일)으로 다음 공고의 1차 면접 추정을 보정한다", () => {
+    const gaps = learnedGaps([fix]);
+    expect(gaps.interview_1).toEqual({ gap: [9, 11], n: 1 });
+    const plan = estimateSchedule(SAMPLE_EXTRACTION.stages, SAMPLE_POSTING_TEXT, gaps);
+    const iv = plan.find((s) => s.stage_type === "interview_1")!;
+    expect([iv.start, iv.end, iv.learned]).toEqual(["2026-12-29", "2026-12-31", 1]);
+    // 기록 없으면 기본 간격 그대로
+    const base = estimateSchedule(SAMPLE_EXTRACTION.stages, SAMPLE_POSTING_TEXT).find((s) => s.stage_type === "interview_1")!;
+    expect(base.learned).toBeUndefined();
+  });
+
+  it("같은 기업 기록이 있으면 그 기업 기록만 쓴다", () => {
+    const other = { ...fix, id: "x", company: "신한은행", after: { start: "2026-12-15", end: "2026-12-15", time: null } }; // 3일
+    expect(learnedGaps([fix, other], "신한은행").interview_1).toEqual({ gap: [2, 4], n: 1 });
+    expect(learnedGaps([fix, other], "토스뱅크").interview_1?.n).toBe(2);
+  });
+
+  it("같은 일정을 여러 번 고치면 마지막만 센다", () => {
+    const again = { ...fix, after: { start: "2026-12-19", end: "2026-12-19", time: null } };
+    expect(learnedGaps([fix, again]).interview_1).toEqual({ gap: [6, 8], n: 1 });
+  });
+
+  it("뒤 규칙 추정 일정을 같은 날수만큼 옮긴다", () => {
+    const moves = shiftLaterEstimates(DEMO_ITEMS, "t3", { start: "2026-12-21", end: "2026-12-21", time: null });
+    expect(moves).toEqual([
+      { id: "t4", start: "2026-12-31", end: "2027-01-03" },
+      { id: "t5", start: "2027-01-14", end: "2027-01-18" },
+    ]);
+  });
+
+  it("수정 근거에 이전 값과 원래 근거를 함께 남긴다", () => {
+    const k2 = DEMO_ITEMS.find((i) => i.id === "k2")!;
+    expect(editedEvidence(k2, { start: "2026-12-22", end: "2026-12-22", time: "14:00" })).toBe(
+      "사용자 수정: 12/21 → 12/22 14:00 · 원래 근거 “면접 일정 추후 안내 (기본 간격 추정)”",
+    );
+  });
+});
+
+describe("목록 보기", () => {
+  const days = agendaDays(DEMO_ITEMS, "2026-12-07");
+  it("오늘 이후만, 날짜순, D-day 포함", () => {
+    expect(days[0].date).toBe("2026-12-09"); // 12/7~8은 비어 있음
+    expect(days[0].dday).toBe(2);
+    expect(days.every((d, i) => i === 0 || days[i - 1].date < d.date)).toBe(true);
+    expect(days.flatMap((d) => d.entries).some((e) => e.item.end < "2026-12-07")).toBe(false);
+  });
+  it("여러 날 일정은 한 번만, 끝날짜를 덧붙인다", () => {
+    const m4 = days.flatMap((d) => d.entries.map((e) => ({ d: d.date, ...e }))).filter((e) => e.item.id === "m4");
+    expect(m4).toHaveLength(1);
+    expect(m4[0].note).toBe("12/21~12/31 중 (날짜 미정)");
+  });
+});
+
+describe("오늘의 브리핑", () => {
+  const f = briefFacts(DEMO_ITEMS, "2026-12-07");
+  it("이번 주 확정 일정과 겹침을 코드로 뽑는다", () => {
+    expect(f.week.slice(0, 3)).toEqual(["12/11(금) 토스 코딩테스트 14:00", "12/12(토) SK하이닉스 SKCT 10:00", "12/13(일) 삼성 GSAT 09:00"]);
+    expect(f.week.at(-1)).toBe("12/10(목) 카페 아르바이트 13:00"); // 개인 일정은 뒤로
+    expect(ruleBriefing(f)).toHaveLength(3);
+  });
+  it("AI 문장에 없는 날짜·시각이 있으면 거른다", () => {
+    expect(briefingGrounded(["오늘은 일정이 없어요.", "12/11(금) 토스 코딩테스트 14:00이 있어요.", "겹침은 없어요."], f)).toBe(true);
+    expect(briefingGrounded(["오늘은 일정이 없어요.", "12/12 토스 코딩테스트 15:00", "겹침은 없어요."], f)).toBe(false);
+  });
+});
