@@ -8,6 +8,7 @@ import { estimateSchedule } from "@/lib/agent/estimateSchedule";
 import { applicationToItems, COMPANY_COLORS } from "@/lib/calendar";
 import { SAMPLE_EXTRACTION, SAMPLE_POSTING_TEXT } from "@/lib/demo";
 import { replaceGroup, setDraft, useCalendar } from "@/lib/store";
+import { learnedGaps } from "@/lib/learn";
 
 const SAMPLE = SAMPLE_POSTING_TEXT;
 
@@ -20,19 +21,25 @@ const LABEL: Record<PlannedStage["confidence"], string> = { high: "확정", mid:
 
 export default function Home() {
   const router = useRouter();
-  const { items, draft } = useCalendar();
+  const { items, draft, corrections } = useCalendar();
   const [textInput, setText] = useState<string | null>(null);
   const text = textInput ?? draft?.text ?? SAMPLE;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [resultState, setResult] = useState<{ extraction: PostingExtraction; plan: PlannedStage[]; mode?: string } | null>(null);
+  const [resultState, setResult] = useState<{ extraction: PostingExtraction; plan: PlannedStage[]; mode?: string; src?: string } | null>(null);
   // 추천에서 수락한 공고는 공유 캐시(posting_cache)에 이미 분석된 결과를 바로 보여준다
   const draftResult = useMemo(
     () => (draft ? { extraction: draft.extraction, plan: estimateSchedule(draft.extraction.stages, draft.text) } : null),
     [draft],
   );
-  const result = resultState ?? draftResult;
+  const raw = resultState ?? draftResult;
   const fromCache = !resultState && !!draftResult;
+  // 사용자가 예전에 고친 간격이 있으면 '규칙 추정' 단계를 그 기록으로 다시 계산한다 (코드, 같은 기업 우선)
+  const result = useMemo(() => {
+    if (!raw || corrections.length === 0) return raw;
+    const gaps = learnedGaps(corrections, raw.extraction.company);
+    return { ...raw, plan: estimateSchedule(raw.extraction.stages, resultState?.src ?? draft?.text ?? text, gaps) };
+  }, [raw, corrections, resultState, draft, text]);
 
   async function run() {
     setLoading(true);
@@ -41,7 +48,7 @@ export default function Home() {
       const res = await fetch("/api/postings/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setResult(data);
+      setResult({ ...data, src: text });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -51,7 +58,7 @@ export default function Home() {
 
   function preview() {
     setError(null);
-    setResult({ extraction: SAMPLE_EXTRACTION, plan: estimateSchedule(SAMPLE_EXTRACTION.stages, SAMPLE) });
+    setResult({ extraction: SAMPLE_EXTRACTION, plan: estimateSchedule(SAMPLE_EXTRACTION.stages, SAMPLE), src: SAMPLE });
   }
 
   function addToCalendar() {
@@ -118,7 +125,8 @@ export default function Home() {
                 <div className="text-sm">
                   {s.start ? (s.end && s.end !== s.start ? `${s.start} ~ ${s.end}` : s.start) : "날짜 미정"}
                   {s.time ? ` ${s.time}` : ""}
-                  {s.basis === "rule" && " (기본 간격 추정)"}
+                  {s.basis === "rule" && !s.learned && " (기본 간격 추정)"}
+                  {s.learned && <span className="ml-1 rounded bg-teal-50 px-1.5 py-0.5 text-xs font-semibold text-teal-700">내 수정 기록 {s.learned}건으로 보정</span>}
                 </div>
                 <div className="text-xs italic text-muted">
                   근거 “{s.evidence || "없음"}”{s.evidence_missing && <span className="ml-1 not-italic font-semibold text-red-600">· 근거 확인 필요</span>}

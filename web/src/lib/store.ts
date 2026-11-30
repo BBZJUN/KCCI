@@ -6,6 +6,7 @@ import { applyChangesTo, type NoticeChange } from "./notice";
 import type { PostingExtraction } from "./schemas";
 import { DEFAULT_PROFILE, type Profile } from "./recommend";
 import { DEMO_ITEMS, DEMO_TODAY } from "./demo";
+import { editedEvidence, makeCorrection, shiftLaterEstimates, type Correction, type Edit } from "./learn";
 
 /**
  * 임시 저장소 (브라우저 localStorage).
@@ -14,10 +15,18 @@ import { DEMO_ITEMS, DEMO_TODAY } from "./demo";
  */
 /** draft: 추천에서 수락했거나 확장에서 가져온 공고 → 화면 ②에서 확인 후 캘린더에 추가 */
 export type Draft = { postingId: string; text: string; extraction: PostingExtraction; color: string; source?: "recommend" | "extension"; sourceUrl?: string };
-type State = { items: CalendarItem[]; today: string | null; profile: Profile; dismissed: string[]; draft: Draft | null };
+type State = {
+  items: CalendarItem[];
+  today: string | null;
+  profile: Profile;
+  dismissed: string[];
+  draft: Draft | null;
+  /** 사용자가 일정을 직접 고친 기록 → 다음 추정 간격 보정 (lib/learn.ts) */
+  corrections: Correction[];
+};
 
 const KEY = "jobdori:calendar:v2";
-const EMPTY: State = { items: [], today: null, profile: DEFAULT_PROFILE, dismissed: [], draft: null };
+const EMPTY: State = { items: [], today: null, profile: DEFAULT_PROFILE, dismissed: [], draft: null, corrections: [] };
 /** 처음 방문하면 시연 인물(홍길동)의 12월 일정이 들어 있는 상태로 시작한다. '비우기' 하면 빈 캘린더. */
 const SEED: State = { ...EMPTY, items: DEMO_ITEMS, today: DEMO_TODAY };
 const listeners = new Set<() => void>();
@@ -76,6 +85,26 @@ export function addItems(items: CalendarItem[]) {
 export function updateItem(id: string, patch: Partial<CalendarItem>) {
   const cur = read();
   write({ ...cur, items: cur.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
+}
+
+/**
+ * 사용자가 날짜·시각을 직접 고친다 → 확정(high)으로 반영하고 수정 기록을 남긴다.
+ * shiftLater면 같은 공고의 뒤 '규칙 추정' 일정도 같은 날수만큼 옮긴다.
+ */
+export function editItem(id: string, edit: Edit, shiftLater: boolean) {
+  const cur = read();
+  const it = cur.items.find((i) => i.id === id);
+  if (!it) return;
+  const at = new Date().toISOString();
+  const correction = makeCorrection(cur.items, id, edit, at);
+  const moves = new Map(shiftLater ? shiftLaterEstimates(cur.items, id, edit).map((m) => [m.id, m]) : []);
+  const items = cur.items.map((i) => {
+    if (i.id === id)
+      return { ...i, ...edit, confidence: "high" as const, status: i.status === "done" ? i.status : ("confirmed" as const), evidence: editedEvidence(i, edit) };
+    const m = moves.get(i.id);
+    return m ? { ...i, start: m.start, end: m.end } : i;
+  });
+  write({ ...cur, items, corrections: correction ? [...cur.corrections, correction] : cur.corrections });
 }
 
 /** 같은 공고를 다시 담으면 이전 일정을 새 결과로 바꾼다 (중복 방지) */
