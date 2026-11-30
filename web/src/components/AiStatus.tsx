@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 type Health = { configured: boolean; providers: { id: string; name: string; extract: string; ok: boolean }[] };
 
-/** 화면 구석의 AI 연결 상태 (현장 시연 전 확인용). 눌러서 다시 확인. */
+/** 상단 바의 AI 연결 상태 (현장 시연 전 확인용). 눌러서 다시 확인. */
 export default function AiStatus() {
   const [h, setH] = useState<Health | null>(null);
   const [open, setOpen] = useState(false);
@@ -25,15 +25,21 @@ export default function AiStatus() {
   if (!h) return null;
   const up = h.providers.filter((p) => p.ok);
   const tone = up.length ? "bg-teal-500" : h.configured ? "bg-amber-500" : "bg-slate-400";
-  const label = up.length ? `AI 연결됨 · ${up[0].name}${h.providers.length > 1 ? ` (예비 ${h.providers.length - 1})` : ""}` : h.configured ? "AI 응답 없음 · 예비 처리" : "AI 키 없음 · 예비 처리";
+  const label = up.length ? "AI 연결됨" : h.configured ? "AI 응답 없음" : "AI 키 없음";
+  const detail = up.length ? `${up[0].name}${h.providers.length > 1 ? ` · 예비 ${h.providers.length - 1}` : ""}` : "예비 처리";
   return (
-    <div className="fixed bottom-3 left-3 z-40 text-xs print:hidden">
-      <button onClick={() => { setOpen(!open); check(); }} className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-2.5 py-1 font-semibold text-slate-600 shadow-sm backdrop-blur">
-        <span className={`h-2 w-2 rounded-full ${tone}`} />
+    <div className="relative text-xs">
+      <button
+        onClick={() => { setOpen(!open); check(); }}
+        aria-expanded={open}
+        className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-600 hover:border-slate-300"
+      >
+        <span className={`h-2 w-2 rounded-full ${tone} ${up.length ? "animate-pulse" : ""}`} />
         {label}
+        <span className="hidden font-normal text-muted sm:inline">· {detail}</span>
       </button>
       {open && (
-        <div className="mt-1 w-64 rounded-lg border border-slate-200 bg-white p-2.5 shadow-md">
+        <div className="absolute right-0 top-full z-40 mt-1.5 w-64 space-y-0.5 rounded-lg border border-slate-200 bg-white p-3 leading-5 shadow-lg">
           {h.providers.length ? h.providers.map((p) => (
             <p key={p.id}>{p.ok ? "✓" : "✕"} {p.id === "primary" ? "기본" : "예비"} {p.name} · {p.extract}</p>
           )) : <p>AI 키가 없어도 시연 데이터·규칙 추출로 모든 화면이 동작해요.</p>}

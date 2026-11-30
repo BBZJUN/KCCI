@@ -51,12 +51,12 @@ export default function Briefing({ items, today, corrections }: { items: Calenda
   const icons = ["오늘", "이번 주", "겹침"];
 
   return (
-    <section aria-label="오늘의 브리핑" className="rounded-xl border border-navy/15 bg-gradient-to-r from-panel to-white p-4">
+    <section aria-label="오늘의 브리핑" className="rounded-2xl bg-navy p-4 text-white shadow-sm sm:p-5">
       <div className="flex items-center gap-2">
         <h2 className="font-bold">오늘의 브리핑</h2>
-        <span className="text-xs text-muted">{today}</span>
+        <span className="text-xs text-white/60">{today}</span>
         <span
-          className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold ${shown?.mode === "ai" ? "bg-navy text-white" : "bg-slate-200 text-slate-700"}`}
+          className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold ${shown?.mode === "ai" ? "bg-accent text-white" : "bg-white/15 text-white/80"}`}
           title={shown?.mode === "ai" ? "코드가 뽑은 사실을 AI가 3줄로 정리 (날짜·시각 검증 통과)" : "AI 없이 규칙으로 요약"}
         >
           {loading && !shown ? "AI 정리 중…" : shown?.mode === "ai" ? "✦ AI 요약" : "규칙 요약"}
@@ -65,13 +65,13 @@ export default function Briefing({ items, today, corrections }: { items: Calenda
       <ul className="mt-2 space-y-1 text-sm">
         {lines.map((l, i) => (
           <li key={i} className="flex gap-2">
-            <span className="w-12 shrink-0 text-xs font-semibold leading-5 text-accent">{icons[i] ?? ""}</span>
-            <span>{l}</span>
+            <span className="w-12 shrink-0 text-xs font-semibold leading-5 text-[#FFB599]">{icons[i] ?? ""}</span>
+            <span className="text-white/95">{l}</span>
           </li>
         ))}
       </ul>
       {corrections > 0 && (
-        <p className="mt-2 text-xs text-teal-700">내가 고친 일정 {corrections}건 → 다음에 담는 공고의 추정 간격에 반영 중</p>
+        <p className="mt-3 border-t border-white/10 pt-2 text-xs text-teal-300">내가 고친 일정 {corrections}건 → 다음에 담는 공고의 추정 간격에 반영 중</p>
       )}
     </section>
   );

@@ -1,3 +1,4 @@
+import { josa } from "../josa";
 import type OpenAI from "openai";
 import type { CalendarItem } from "../calendar";
 import { shortName } from "../calendar";
@@ -138,7 +139,7 @@ function system(today: string, user: string) {
 - 일정을 만들자는 요청은 propose_events로 '제안'만 한다. 실제 반영은 사용자가 화면에서 승인한다. 기존 일정을 지우거나 옮기는 도구는 없으니, 필요하면 방법을 말로 안내한다.
 - 면접 준비 요청은 plan_interview_prep으로 재료를 받은 뒤, prep_days에 기업·전형에 맞는 준비 항목을 하나씩 배치해 propose_events로 제안한다 (for_interview_id 포함, 시각은 suggested_time).
 - 범위(예상)·추정 일정은 확정이 아니라고 분명히 말한다.
-- 답은 한국어 존댓말로 4문장 이내, 날짜는 '12/18(금)'처럼 짧게. 요일은 도구 결과의 weekday를 그대로 쓰고 직접 계산하지 않는다. 다른 사람의 이름·연락처를 지어내지 않는다.`;
+- 답은 한국어 해요체(~해요, ~있어요)로 4문장 이내, 날짜는 '12/18(금)'처럼 짧게. 요일은 도구 결과의 weekday를 그대로 쓰고 직접 계산하지 않는다. 다른 사람의 이름·연락처를 지어내지 않는다.`;
 }
 
 export async function runAssistant(history: ChatMsg[], items: CalendarItem[], today: string, user: string): Promise<AssistantResult> {
@@ -219,7 +220,7 @@ export function ruleAssistant(text: string, items: CalendarItem[], today: string
     const r = call("check_conflicts", d ? { from: d } : { from: today, to: addDays(today, 30) }) as ReturnType<typeof conflictsOn>;
     if (!r.conflicts.length) return { reply: d ? `${md(d)}에는 겹치는 일정이 없어요.` : "앞으로 한 달 안에 겹치는 일정이 없어요.", proposals: [], trace, mode: "rule" };
     const c = r.conflicts[0];
-    return { reply: `${md(c.date)}에 '${c.a}'과(와) '${c.b}' 일정이 겹쳐요 (${c.severity}). 기업 일정은 바꾸기 어려우니 개인 일정을 옮기는 게 좋아요. 캘린더의 '조정 문구 제안'을 누르면 보낼 메시지를 만들어 드려요.${r.conflicts.length > 1 ? ` 그 밖에도 ${r.conflicts.length - 1}건이 더 있어요.` : ""}`, proposals: [], trace, mode: "rule" };
+    return { reply: `${md(c.date)}에 '${c.a}'${josa(c.a, "과/와").slice(c.a.length)} '${c.b}' 일정이 겹쳐요 (${c.severity}). 기업 일정은 바꾸기 어려우니 개인 일정을 옮기는 게 좋아요. 캘린더의 '조정 문구 제안'을 누르면 보낼 메시지를 만들어 드려요.${r.conflicts.length > 1 ? ` 그 밖에도 ${r.conflicts.length - 1}건이 더 있어요.` : ""}`, proposals: [], trace, mode: "rule" };
   }
   if (/비는|빈\s*날|여유|쉬는|시간\s*있/.test(text)) {
     const r = call("find_free_days", { from: range[0], to: range[1] }) as { date: string; weekday: string }[];

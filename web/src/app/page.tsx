@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PlannedStage, PostingExtraction } from "@/lib/schemas";
 import { estimateSchedule } from "@/lib/agent/estimateSchedule";
@@ -17,6 +16,9 @@ const LINE: Record<PlannedStage["confidence"], string> = {
   mid: "border-dashed",
   low: "border-dotted",
 };
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
+/** 2026-12-02 → 12/2(수) */
+const fmt = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}(${WD[new Date(d + "T00:00:00Z").getUTCDay()]})`;
 const LABEL: Record<PlannedStage["confidence"], string> = { high: "확정", mid: "범위", low: "추정" };
 
 export default function Home() {
@@ -83,19 +85,15 @@ export default function Home() {
   const datedCount = result?.plan.filter((s) => s.start).length ?? 0;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-10">
-      <div className="flex items-center">
-        <p className="text-sm font-semibold text-accent">잡도리 · 프로토타입</p>
-        <Link href="/recommend" className="ml-auto rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold">추천 공고</Link>
-        <Link href="/calendar" className="ml-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold">내 캘린더 →</Link>
-      </div>
-      <h1 className="mt-1 text-3xl font-bold">전형 일정 확인 · 원문 근거</h1>
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <p className="text-sm font-semibold text-accent">공고 담기</p>
+      <h1 className="text-2xl font-bold sm:text-3xl">전형 일정 확인 · 원문 근거</h1>
       <p className="mt-2 text-muted">공고 원문을 붙여 넣으면 에이전트가 전형 단계를 추출하고, 미정 일정은 신뢰도별 선으로 추정합니다.</p>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <section className="rounded-xl border border-dashed border-slate-300 p-4">
+      <div className="mt-6 grid gap-6 md:grid-cols-2 [&>*]:min-w-0">
+        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
           <h2 className="font-semibold">공고 원문</h2>
-          <textarea className="mt-3 h-64 w-full rounded-lg border border-slate-200 p-3 text-sm" value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea className="mt-3 h-48 w-full rounded-lg sm:h-64 border border-slate-200 p-3 text-sm" value={text} onChange={(e) => setText(e.target.value)} />
           <button onClick={run} disabled={loading} className="mt-3 w-full rounded-lg bg-accent py-2.5 font-semibold text-white disabled:opacity-60">
             {loading ? "추출 중…" : "수락하고 전형 일정 만들기"}
           </button>
@@ -107,7 +105,7 @@ export default function Home() {
           )}
         </section>
 
-        <section className="rounded-xl border border-dashed border-slate-300 p-4">
+        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
           <h2 className="font-semibold">{result ? `${result.extraction.company} · ${result.extraction.title}` : "추출 결과"}</h2>
           {resultState?.mode && <ModeNote mode={resultState.mode} />}
           {fromCache && (
@@ -123,7 +121,7 @@ export default function Home() {
                   <span className="rounded-full bg-panel px-2 py-0.5 text-xs font-semibold text-head">{LABEL[s.confidence]}</span>
                 </div>
                 <div className="text-sm">
-                  {s.start ? (s.end && s.end !== s.start ? `${s.start} ~ ${s.end}` : s.start) : "날짜 미정"}
+                  {s.start ? (s.end && s.end !== s.start ? `${fmt(s.start)} ~ ${fmt(s.end)}` : fmt(s.start)) : "날짜 미정"}
                   {s.time ? ` ${s.time}` : ""}
                   {s.basis === "rule" && !s.learned && " (기본 간격 추정)"}
                   {s.learned && <span className="ml-1 rounded bg-teal-50 px-1.5 py-0.5 text-xs font-semibold text-teal-700">내 수정 기록 {s.learned}건으로 보정</span>}
@@ -133,7 +131,7 @@ export default function Home() {
                 </div>
               </li>
             ))}
-            {!result && <li className="text-sm text-muted">왼쪽에서 공고를 넣고 버튼을 누르세요.</li>}
+            {!result && <li className="text-sm text-muted">공고를 넣고 버튼을 누르면 전형 단계와 날짜가 원문 근거와 함께 여기에 나와요.</li>}
           </ul>
           {result && (
             <div className="mt-4 flex gap-2">
