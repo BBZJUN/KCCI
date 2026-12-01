@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { pickCompanyColor } from "@/lib/calendar";
+import { COMPANY_COLORS } from "@/lib/calendar";
 import { decodeImport } from "@/lib/importPayload";
 import { setDraft, useCalendar } from "@/lib/store";
 
@@ -20,11 +20,12 @@ export default function ImportPage() {
 
   useEffect(() => {
     if (!payload) return;
+    const groups = new Set(items.map((i) => i.groupId));
     setDraft({
       postingId: `ext-${payload.hash ?? Date.now()}`,
       text: payload.text,
       extraction: payload.extraction,
-      color: pickCompanyColor(items),
+      color: COMPANY_COLORS[groups.size % COMPANY_COLORS.length],
       source: "extension",
       sourceUrl: payload.sourceUrl ?? undefined,
     });

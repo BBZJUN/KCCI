@@ -3,7 +3,6 @@ import { POSTINGS } from "../postings";
 import { SAMPLE_EXTRACTION, SAMPLE_NOTICES, SAMPLE_POSTING_TEXT } from "../demo";
 import { normalizePosting } from "./cache";
 import { normalizeStages } from "./normalizeStages";
-import { stageTypeOf } from "./stageType";
 
 /**
  * LLM을 못 쓸 때(키 없음·무료 한도·공급자 혼잡)의 예비 경로. MVP 시연이 멈추지 않게 한다.
@@ -47,6 +46,21 @@ export function timeIn(text: string): string | null {
 
 // ── 전형 유형 ──────────────────────────────────────────────
 const SKIP = /전형\s*절차|근무|채용\s*형태|채용\s*인원|모집|지원\s*자격|우대|Location|직군|근무형태|문의/;
+function stageTypeOf(label: string): StageType | null {
+  const l = label.replace(/\s+/g, "");
+  const announce = /발표|결과/.test(l);
+  if (/최종/.test(l)) return "final_result";
+  if (announce && /서류/.test(l)) return "document_result";
+  if (announce && /필기|코딩|SKCT|GSAT|인적성|NCS|테스트|과제|역량/.test(l)) return "test_result";
+  if (announce && /면접|인터뷰/.test(l)) return /2차|임원/.test(l) ? "final_result" : "interview_1_result";
+  if (/접수|지원|원서|마감|입사지원/.test(l)) return "document_deadline";
+  if (/AI.?역량|역검/i.test(l)) return "ai_assessment";
+  if (/코딩|과제|온라인평가|코딩평가/.test(l)) return "coding_test";
+  if (/필기|NCS|인적성|GSAT|SKCT|직업기초/.test(l)) return "written_test";
+  if (/2차|임원|컬처/.test(l)) return "interview_2";
+  if (/면접|인터뷰/.test(l)) return "interview_1";
+  return null;
+}
 
 /** 줄 단위 규칙 추출: '라벨: 날짜 표현' 형태의 공고 줄만 읽는다 */
 export function ruleExtract(text: string, today: string): PostingExtraction {

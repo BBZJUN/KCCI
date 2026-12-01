@@ -3,9 +3,21 @@ import { runNoticeAgent } from "@/lib/agent/noticeAgent";
 import { llmConfigured } from "@/lib/agent/llm";
 import { allowLLM } from "@/lib/rateLimit";
 import type { CalendarItem } from "@/lib/calendar";
-import { CalendarItemInput } from "@/lib/itemSchema";
 
-const Item = CalendarItemInput;
+const Item = z.object({
+  id: z.string(),
+  groupId: z.string(),
+  label: z.string(),
+  company: z.string().nullable(),
+  color: z.string(),
+  category: z.enum(["application", "personal", "certificate"]),
+  start: z.string(),
+  end: z.string(),
+  time: z.string().nullable().optional(),
+  confidence: z.enum(["high", "mid", "low"]),
+  evidence: z.string(),
+  status: z.enum(["planned", "confirmed", "done", "cancelled"]),
+});
 const Body = z
   .object({
     text: z.string().max(20000).optional(),
