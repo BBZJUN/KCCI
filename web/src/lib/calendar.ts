@@ -28,13 +28,7 @@ export type Application = {
 /** 개인·자격증 일정 색 (회사 색과 겹치지 않게 회색·하늘색) */
 export const PERSONAL_COLORS = { certificate: "#0EA5E9", personal: "#8A94A6" } as const;
 
-export const COMPANY_COLORS = ["#2A9D8F", "#7B61FF", "#E09F3E", "#1E63B5", "#D6457A", "#16A34A", "#C2410C", "#0891B2"];
-
-/** 새 지원 건 색: 캘린더에서 아직 안 쓰는 색 먼저 (자격증·개인 색과도 겹치지 않게) */
-export function pickCompanyColor(items: { color: string }[]): string {
-  const used = new Set(items.map((i) => i.color.toLowerCase()));
-  return COMPANY_COLORS.find((c) => !used.has(c.toLowerCase())) ?? COMPANY_COLORS[used.size % COMPANY_COLORS.length];
-}
+export const COMPANY_COLORS = ["#2A9D8F", "#7B61FF", "#E09F3E", "#1E63B5", "#D6457A", "#16A34A", "#0EA5E9"];
 
 /** 회사명 → 칩용 약칭 */
 export function shortName(company: string): string {

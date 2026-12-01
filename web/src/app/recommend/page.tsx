@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DEMO_USER } from "@/lib/demo";
 import { POSTINGS } from "@/lib/postings";
@@ -57,8 +58,7 @@ function Card({ r, onAccept }: { r: Ranked; onAccept: () => void }) {
         body: JSON.stringify({
           posting: { company: p.company, title: p.title, jobTags: p.jobTags, region: p.region, preferredCerts: p.preferredCerts, stageSummary: r.stageSummary },
           profile,
-          // 주의(겹침·직무 차이)는 AI에 넘기지 않고 규칙 문구 그대로 항상 보여준다
-          ruleReasons: r.reasons.filter((x) => x.ok).map((x) => x.text),
+          ruleReasons: r.reasons.map((x) => x.text),
         }),
       });
       const data = await res.json();
@@ -71,7 +71,7 @@ function Card({ r, onAccept }: { r: Ranked; onAccept: () => void }) {
   }
 
   return (
-    <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <article className="flex flex-col rounded-xl border border-slate-200 p-4 shadow-sm">
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-lg font-bold text-white" style={{ background: p.color }}>{p.initial}</span>
         <div className="min-w-0 flex-1">
@@ -79,22 +79,18 @@ function Card({ r, onAccept }: { r: Ranked; onAccept: () => void }) {
             <b>{p.company}</b>
             {r.inProgress && <span className="rounded bg-panel px-1.5 py-0.5 text-[10px] font-semibold text-head">진행 중인 기업</span>}
           </div>
-          <p className="truncate text-sm text-muted" title={p.title}>{p.title}</p>
+          <p className="truncate text-sm text-muted">{p.title}</p>
         </div>
         <span className={`rounded-full px-2 py-0.5 text-xs font-bold text-white ${r.dday <= 3 ? "bg-accent" : "bg-head"}`}>{r.dday === 0 ? "D-day" : `D-${r.dday}`}</span>
       </div>
 
       <p className="mt-3 text-xs font-bold text-accent">추천 이유 {ai && "· AI 정리"}</p>
       <ul className="mt-1 space-y-1 text-sm">
-        {(ai ? [...ai.map((t) => ({ ok: true, text: t })), ...r.reasons.filter((x) => !x.ok)] : r.reasons).map((x) => (
+        {(ai ? ai.map((t) => ({ ok: true, text: t })) : r.reasons).map((x) => (
           <li key={x.text} className={x.ok ? "text-navy" : "text-amber-700"}>{x.ok ? "✓" : "!"}&nbsp; {x.text}</li>
         ))}
       </ul>
-      {!ai && (
-        <button onClick={explain} disabled={!!aiMsg && aiMsg.endsWith("…")} className="mt-2 self-start rounded-full border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-head hover:border-navy disabled:opacity-60">
-          ✦ AI로 이유 다듬기
-        </button>
-      )}
+      {!ai && <button onClick={explain} className="mt-1 self-start text-xs font-semibold text-head underline">AI로 이유 다듬기</button>}
       {aiMsg && <p className="mt-1 text-xs text-muted">{aiMsg}</p>}
 
       <p className="mt-3 text-xs text-muted">전형 {r.posting.extraction.stages.length}단계 · {r.stageSummary}</p>
@@ -116,12 +112,14 @@ export default function RecommendPage() {
   const ranked = useMemo(() => (base ? rankJobs(POSTINGS, profile, items, base, dismissed) : []), [base, profile, items, dismissed]);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto w-full max-w-6xl px-6 py-8">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">{DEMO_USER}님을 위한 오늘의 추천 공고</h1>
+          <p className="text-sm font-semibold text-accent">잡도리</p>
+          <h1 className="text-3xl font-bold">{DEMO_USER}님을 위한 오늘의 추천 공고</h1>
           <p className="mt-1 text-muted">관심 직무·지역·자격과 지금 캘린더의 일정 여유를 함께 보고 골랐어요.</p>
         </div>
+        <Link href="/calendar" className="ml-auto rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">내 캘린더 →</Link>
       </div>
       <div className="mt-4"><ProfileEditor key={JSON.stringify(profile)} profile={profile} /></div>
       {today && <p className="mt-2 text-xs text-muted">시연 기준일 {today} · 공고는 모두 시연용 가상 공고입니다.</p>}
